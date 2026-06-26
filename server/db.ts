@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, examRecords } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,95 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+/**
+ * 保存考试记录
+ */
+export async function saveExamRecord(
+  userId: number,
+  examId: string,
+  examName: string,
+  totalScore: number,
+  maxScore: number,
+  answers: Record<string, string>,
+  scoreDetails: Record<string, unknown>,
+  timeSpent: number
+): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    console.warn('[Database] Cannot save exam record: database not available');
+    return;
+  }
+
+  try {
+    await db.insert(examRecords).values({
+      userId,
+      examId,
+      examName,
+      totalScore,
+      maxScore,
+      answers: JSON.stringify(answers),
+      scoreDetails: JSON.stringify(scoreDetails),
+      timeSpent,
+    });
+  } catch (error) {
+    console.error('[Database] Failed to save exam record:', error);
+    throw error;
+  }
+}
+
+/**
+ * 获取用户的考试记录
+ */
+export async function getUserExamRecords(userId: number) {
+  const db = await getDb();
+  if (!db) {
+    console.warn('[Database] Cannot get exam records: database not available');
+    return [];
+  }
+
+  try {
+    const records = await db
+      .select()
+      .from(examRecords)
+      .where(eq(examRecords.userId, userId));
+
+    return records.map(record => ({
+      ...record,
+      answers: JSON.parse(record.answers),
+      scoreDetails: JSON.parse(record.scoreDetails),
+    }));
+  } catch (error) {
+    console.error('[Database] Failed to get exam records:', error);
+    return [];
+  }
+}
+
+/**
+ * 获取单个考试记录
+ */
+export async function getExamRecord(recordId: number) {
+  const db = await getDb();
+  if (!db) {
+    console.warn('[Database] Cannot get exam record: database not available');
+    return undefined;
+  }
+
+  try {
+    const result = await db
+      .select()
+      .from(examRecords)
+      .where(eq(examRecords.id, recordId));
+
+    if (result.length === 0) return undefined;
+
+    const record = result[0];
+    return {
+      ...record,
+      answers: JSON.parse(record.answers),
+      scoreDetails: JSON.parse(record.scoreDetails),
+    };
+  } catch (error) {
+    console.error('[Database] Failed to get exam record:', error);
+    return undefined;
+  }
+}

@@ -25,4 +25,23 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * 考试记录表
+ * 记录用户的每次考试成绩
+ */
+export const examRecords = mysqlTable('examRecords', {
+  id: int('id').autoincrement().primaryKey(),
+  userId: int('userId').notNull(),
+  examId: varchar('examId', { length: 64 }).notNull(),
+  examName: varchar('examName', { length: 255 }).notNull(),
+  totalScore: int('totalScore').notNull(),
+  maxScore: int('maxScore').notNull().default(100),
+  answers: text('answers').notNull(), // JSON string of user answers
+  scoreDetails: text('scoreDetails').notNull(), // JSON string of score details
+  timeSpent: int('timeSpent').notNull(), // 秒
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().onUpdateNow().notNull(),
+});
+
+export type ExamRecord = typeof examRecords.$inferSelect;
+export type InsertExamRecord = typeof examRecords.$inferInsert;
