@@ -1,27 +1,28 @@
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Loader2, Home, TrendingUp } from "lucide-react";
-import { useAuth } from "@/_core/hooks/useAuth";
+import { Loader2, Home, TrendingUp, Trash2 } from "lucide-react";
+import { storage, type ExamRecord } from "@/lib/storage";
 
 export default function RecordsPage() {
   const [, navigate] = useLocation();
-  const { user } = useAuth();
-  const { data: records, isLoading } = trpc.exam.records.useQuery();
+  const [records, setRecords] = useState<ExamRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-100 via-pink-100 to-green-100">
-        <div className="text-center">
-          <p className="text-slate-600 mb-4">请先登录</p>
-          <Button onClick={() => navigate("/")} className="bg-purple-500">
-            返回首页
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  useEffect(() => {
+    // 从localStorage加载记录
+    const loadedRecords = storage.getRecords();
+    setRecords(loadedRecords);
+    setIsLoading(false);
+  }, []);
+
+  const handleDeleteRecord = (id: string) => {
+    if (confirm("确定要删除这条记录吗？")) {
+      storage.deleteRecord(id);
+      setRecords(storage.getRecords());
+    }
+  };
 
   if (isLoading) {
     return (
@@ -160,6 +161,15 @@ export default function RecordsPage() {
                       >
                         {getGradeLabel(percentage)}
                       </div>
+
+                      {/* 删除按钮 */}
+                      <button
+                        onClick={() => handleDeleteRecord(record.id)}
+                        className="p-2 hover:bg-red-100 rounded-lg transition-colors"
+                        title="删除记录"
+                      >
+                        <Trash2 className="w-5 h-5 text-red-500" />
+                      </button>
                     </div>
                   </div>
 
